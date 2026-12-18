@@ -1,0 +1,10 @@
+{
+  "name": "Framework.Runtime",
+  "references": [
+    "Framework.Core",
+    "Framework.Runtime.Abstractions",
+    "UniTask"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": true
+}

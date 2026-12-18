@@ -1,0 +1,20 @@
+{
+  "name": "Framework.Extended",
+  "references": [
+    "Framework.Core",
+    "Framework.Runtime.Abstractions",
+    "Framework.Runtime",
+    "UniTask",
+    "Framework.Unity.Abstractions",
+    "Framework.Unity.Runtime",
+    "Framework.Input",
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "Framework.Features",
+    "Framework.Adapter.YooAsset",
+    "Framework.Adapter.HybridCLR",
+    "YooAsset"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false
+}

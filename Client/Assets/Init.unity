@@ -129,10 +129,9 @@ GameObject:
   m_Component:
   - component: {fileID: 404166798}
   - component: {fileID: 404166799}
-  - component: {fileID: 404166800}
   m_Layer: 0
-  m_Name: GameInitiator
-  m_TagString: GameController
+  m_Name: Framework
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -161,28 +160,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 404166796}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 31fde075a1882414181f335974e2d5b5, type: 3}
+  m_Script: {fileID: 11500000, guid: aba44585fec84257829a3e5a383d5028, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  config:
-    packageName: DefaultPackage
-    playMode: 0
-    entryAssemblyName: GF_HotUpdate_Core
-    entryClassName: GameFramework.Game
-    entryMethodName: Start
---- !u!114 &404166800
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 404166796}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 50e4950e84b8d1648b9055ee4bfe2be1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  fontSize: 15
+  options: {fileID: 0}
+  packageName: DefaultPackage
+  manifestAddress: HotUpdateManifest
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

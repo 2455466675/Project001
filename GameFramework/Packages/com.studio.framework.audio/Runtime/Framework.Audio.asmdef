@@ -1,0 +1,11 @@
+{
+  "name": "Framework.Audio",
+  "references": [
+    "Framework.Audio.Abstractions",
+    "Framework.Runtime.Abstractions",
+    "Framework.Runtime",
+    "UniTask"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false
+}

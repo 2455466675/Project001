@@ -1,4 +1,4 @@
-﻿using UnityEditor;
+using UnityEditor;
 using UnityEngine;
 using HybridCLR.Editor;
 using HybridCLR.Editor.Commands;
@@ -31,7 +31,7 @@ public class BuildWindow : EditorWindow
     private bool clearBuildCache = false;
     private ECompressOption compressOption = ECompressOption.LZ4;
     private EFileNameStyle fileNameStyle = EFileNameStyle.BundleName_HashName;
-    private EBuildinFileCopyOption copyOption = EBuildinFileCopyOption.None;
+    private EBuildinFileCopyOption copyOption = EBuildinFileCopyOption.ClearAndCopyAll;
     private string buildPipeline = "ScriptableBuildPipeline";
     private bool encryptionServices = false;
     private bool useAssetDependencyDB = true;
@@ -213,7 +213,7 @@ public class BuildWindow : EditorWindow
 
         if (GUILayout.Button("一键打包（编译C#热更DLL、构建AssetsBundle资源包、构建整包）", GUILayout.Height(50)))
         {
-            if (copyOption != EBuildinFileCopyOption.ClearAndCopyAll || copyOption != EBuildinFileCopyOption.OnlyCopyAll)
+            if (copyOption != EBuildinFileCopyOption.ClearAndCopyAll && copyOption != EBuildinFileCopyOption.OnlyCopyAll)
             {
                 EditorUtility.DisplayDialog("提示", "请将‘复制到StreamingAssets’设置为ClearAndCopyAll或OnlyCopyAll", "确定");
                 return;
@@ -394,6 +394,22 @@ public class BuildWindow : EditorWindow
         return null;
     }
 
+    [MenuItem("Build/Console/Pack Builtin Content")]
+    public static void PackBuiltinContent()
+    {
+        var builder = CreateInstance<BuildWindow>();
+        try
+        {
+            builder.buildTarget = EditorUserBuildSettings.activeBuildTarget;
+            // The asset collection was reduced to framework bootstrap assets. Clear
+            // prior YooAsset bundle outputs so retired project content cannot linger.
+            builder.clearBuildCache = true;
+            builder.CopyHotUpdateDLLs();
+            builder.BuildAssetBundle();
+        }
+        finally { DestroyImmediate(builder); }
+    }
+
     private void BuildHotUpdateDLL()
     {
         Debug.Log("===== 1. 编译热更新DLL =====");
@@ -405,13 +421,15 @@ public class BuildWindow : EditorWindow
         Debug.Log("✓ 生成AOT补充元数据完成");
 
         CopyHotUpdateDLLs();
-        Debug.Log("✓ 复制DLL完成");
+        HotUpdateManifestBuilder.Generate();
+        Debug.Log("✓ 复制DLL并生成启动清单完成");
     }
 
     private void BuildAssetBundle()
     {
         Debug.Log("===== 2. 构建AssetBundle资源包 =====");
 
+        HotUpdateManifestBuilder.Generate();
         BuildParameters buildParameters = CreateBuildParameters();
 
         if (buildParameters == null)
@@ -458,6 +476,7 @@ public class BuildWindow : EditorWindow
             parameters.PackageName = yooAssetPackageName;
             parameters.PackageVersion = buildVersion;
             parameters.EnableSharePackRule = true;
+            parameters.ClearBuildCacheFiles = clearBuildCache;
             parameters.VerifyBuildingResult = true;
             parameters.CompressOption = compressOption;
             parameters.FileNameStyle = fileNameStyle;
@@ -483,13 +502,20 @@ public class BuildWindow : EditorWindow
             parameters.PackageName = yooAssetPackageName;
             parameters.PackageVersion = buildVersion;
             parameters.EnableSharePackRule = true;
+            parameters.ClearBuildCacheFiles = clearBuildCache;
             parameters.VerifyBuildingResult = true;
             parameters.CompressOption = compressOption;
             parameters.FileNameStyle = fileNameStyle;
             parameters.BuildinFileCopyOption = copyOption;
             parameters.BuildinFileCopyParams = yooAssetPackageName;
             parameters.UseAssetDependencyDB = useAssetDependencyDB;
-            parameters.BuiltinShadersBundleName = GetBuiltinShaderBundleName();
+            // Empty framework smoke packages do not need a shader bundle. Passing a
+            // name would schedule SBP's built-in shader task even when the collector
+            // is configured not to collect shaders.
+            parameters.BuiltinShadersBundleName = AssetBundleCollectorSettingData.Setting
+                .GetPackage(yooAssetPackageName).AutoCollectShaders
+                ? GetBuiltinShaderBundleName()
+                : null;
 
             if (encryptionServices)
             {
@@ -508,6 +534,7 @@ public class BuildWindow : EditorWindow
             parameters.PackageName = yooAssetPackageName;
             parameters.PackageVersion = buildVersion;
             parameters.EnableSharePackRule = true;
+            parameters.ClearBuildCacheFiles = clearBuildCache;
             parameters.VerifyBuildingResult = true;
             parameters.FileNameStyle = fileNameStyle;
             parameters.BuildinFileCopyOption = copyOption;
@@ -609,8 +636,7 @@ public class BuildWindow : EditorWindow
             string srcDllPath = $"{aotAssembliesSrcDir}/{dll}.dll";
             if (!File.Exists(srcDllPath))
             {
-                Debug.LogWarning($"AOT补充元数据dll不存在: {srcDllPath}");
-                continue;
+                throw new FileNotFoundException("AOT 补充元数据不存在", srcDllPath);
             }
             string dllBytesPath = $"{aotAssembliesDstDir}/{dll}.dll.bytes";
             File.Copy(srcDllPath, dllBytesPath, true);

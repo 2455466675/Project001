@@ -1,0 +1,17 @@
+{
+  "name": "Console.Build.Editor",
+  "references": [
+    "HybridCLR.Editor",
+    "YooAsset",
+    "YooAsset.Editor",
+    "Framework.Adapter.HybridCLR",
+    "Framework.Runtime",
+    "Framework.Runtime.Abstractions",
+    "Framework.Unity.Abstractions",
+    "Framework.Unity.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false
+}

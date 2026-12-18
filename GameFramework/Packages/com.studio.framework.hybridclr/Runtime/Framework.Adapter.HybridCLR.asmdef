@@ -1,0 +1,13 @@
+{
+  "name": "Framework.Adapter.HybridCLR",
+  "references": [
+    "Framework.Core",
+    "Framework.Runtime.Abstractions",
+    "Framework.Runtime",
+    "Framework.Unity.Abstractions",
+    "UniTask",
+    "HybridCLR.Runtime"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false
+}

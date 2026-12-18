@@ -1,0 +1,12 @@
+{
+  "name": "com.studio.framework.unity",
+  "displayName": "Studio Framework unity",
+  "version": "1.0.0",
+  "unity": "6000.0",
+  "description": "Reusable PC game services for Unity 6.",
+  "dependencies": {
+    "com.studio.framework.core": "1.0.0",
+    "com.studio.framework.runtime": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0"
+  }
+}

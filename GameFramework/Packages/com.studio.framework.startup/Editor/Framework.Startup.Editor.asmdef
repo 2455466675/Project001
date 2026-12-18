@@ -1,0 +1,7 @@
+{
+  "name": "Framework.Startup.Editor",
+  "references": ["Framework.Startup", "Framework.Unity.Runtime"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false,
+  "noEngineReferences": false
+}

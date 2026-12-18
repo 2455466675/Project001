@@ -1,0 +1,16 @@
+{
+  "name": "Framework.Editor",
+  "references": [
+    "Framework.Core",
+    "Framework.Runtime.Abstractions",
+    "Framework.Runtime",
+    "UniTask",
+    "Framework.Unity.Abstractions",
+    "Framework.Unity.Runtime"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false,
+  "includePlatforms": [
+    "Editor"
+  ]
+}

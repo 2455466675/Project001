@@ -1,0 +1,19 @@
+{
+  "name": "Framework.Features",
+  "references": [
+    "Framework.Core",
+    "Framework.Runtime.Abstractions",
+    "Framework.Runtime",
+    "UniTask",
+    "Framework.Unity.Abstractions",
+    "Framework.Unity.Runtime",
+    "Framework.Scene",
+    "Framework.Audio",
+    "Framework.Audio.Abstractions",
+    "Framework.Input",
+    "UnityEngine.UI",
+    "Unity.InputSystem"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false
+}

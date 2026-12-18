@@ -1,0 +1,11 @@
+{
+  "name": "com.studio.framework.audio",
+  "displayName": "Studio Framework audio",
+  "version": "1.0.0",
+  "unity": "6000.0",
+  "description": "Reusable audio playback services for Unity 6.",
+  "dependencies": {
+    "com.studio.framework.runtime": "1.0.0",
+    "com.unity.modules.audio": "1.0.0"
+  }
+}

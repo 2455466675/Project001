@@ -1,0 +1,164 @@
+{
+  "entries": [
+    {
+      "language": "en",
+      "key": "home",
+      "value": "Main menu"
+    },
+    {
+      "language": "es",
+      "key": "home",
+      "value": "Menú principal"
+    },
+    {
+      "language": "en",
+      "key": "start",
+      "value": "Open sample"
+    },
+    {
+      "language": "es",
+      "key": "start",
+      "value": "Abrir ejemplo"
+    },
+    {
+      "language": "en",
+      "key": "options",
+      "value": "Settings"
+    },
+    {
+      "language": "es",
+      "key": "options",
+      "value": "Ajustes"
+    },
+    {
+      "language": "en",
+      "key": "quit",
+      "value": "Exit"
+    },
+    {
+      "language": "es",
+      "key": "quit",
+      "value": "Salir"
+    },
+    {
+      "language": "en",
+      "key": "sample",
+      "value": "Sample scene"
+    },
+    {
+      "language": "es",
+      "key": "sample",
+      "value": "Escena de ejemplo"
+    },
+    {
+      "language": "en",
+      "key": "pause",
+      "value": "Pause"
+    },
+    {
+      "language": "es",
+      "key": "pause",
+      "value": "Pausa"
+    },
+    {
+      "language": "en",
+      "key": "resume",
+      "value": "Resume"
+    },
+    {
+      "language": "es",
+      "key": "resume",
+      "value": "Continuar"
+    },
+    {
+      "language": "en",
+      "key": "loading",
+      "value": "Loading…"
+    },
+    {
+      "language": "es",
+      "key": "loading",
+      "value": "Cargando…"
+    },
+    {
+      "language": "en",
+      "key": "volume",
+      "value": "Volume"
+    },
+    {
+      "language": "es",
+      "key": "volume",
+      "value": "Volumen"
+    },
+    {
+      "language": "en",
+      "key": "mode",
+      "value": "Window mode"
+    },
+    {
+      "language": "es",
+      "key": "mode",
+      "value": "Ventana"
+    },
+    {
+      "language": "en",
+      "key": "resolution",
+      "value": "Resolution"
+    },
+    {
+      "language": "es",
+      "key": "resolution",
+      "value": "Resolución"
+    },
+    {
+      "language": "en",
+      "key": "language",
+      "value": "Language"
+    },
+    {
+      "language": "es",
+      "key": "language",
+      "value": "Idioma"
+    },
+    {
+      "language": "en",
+      "key": "defaults",
+      "value": "Defaults"
+    },
+    {
+      "language": "es",
+      "key": "defaults",
+      "value": "Restablecer"
+    },
+    {
+      "language": "en",
+      "key": "apply",
+      "value": "Apply"
+    },
+    {
+      "language": "es",
+      "key": "apply",
+      "value": "Aplicar"
+    },
+    {
+      "language": "en",
+      "key": "back",
+      "value": "Back"
+    },
+    {
+      "language": "es",
+      "key": "back",
+      "value": "Volver"
+    },
+    {
+      "language": "en",
+      "key": "confirm",
+      "value": "Apply again to keep display settings (15 s)"
+    },
+    {
+      "language": "es",
+      "key": "confirm",
+      "value": "Aplicar de nuevo para confirmar (15 s)"
+    }
+  ]
+}

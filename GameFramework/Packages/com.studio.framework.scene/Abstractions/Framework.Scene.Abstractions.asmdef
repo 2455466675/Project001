@@ -1,0 +1,9 @@
+{
+  "name": "Framework.Scene.Abstractions",
+  "references": [
+    "Framework.Unity.Abstractions",
+    "UniTask"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false
+}

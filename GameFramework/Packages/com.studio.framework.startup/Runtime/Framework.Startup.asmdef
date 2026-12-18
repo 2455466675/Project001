@@ -1,0 +1,14 @@
+{
+  "name": "Framework.Startup",
+  "references": [
+    "Framework.Core",
+    "Framework.Runtime.Abstractions",
+    "Framework.Runtime",
+    "Framework.Unity.Abstractions",
+    "Framework.Unity.Runtime",
+    "Framework.Adapter.YooAsset",
+    "Framework.Adapter.HybridCLR",
+    "UniTask"
+  ],
+  "autoReferenced": false
+}

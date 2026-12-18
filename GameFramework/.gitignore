@@ -1,0 +1,10 @@
+Templates/*/*
+!Templates/*/ProjectSettings/
+Templates/*/ProjectSettings/*
+!Templates/*/ProjectSettings/ProjectVersion.txt
+!Templates/*/Packages/
+Templates/*/Packages/*
+!Templates/*/Packages/manifest.json
+!Templates/*/Assets/
+Templates/*/Assets/*
+!Templates/*/Assets/.gitkeep

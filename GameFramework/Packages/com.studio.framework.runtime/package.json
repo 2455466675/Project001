@@ -1,0 +1,11 @@
+{
+  "name": "com.studio.framework.runtime",
+  "displayName": "Studio Framework runtime",
+  "version": "1.0.0",
+  "unity": "6000.0",
+  "description": "Reusable PC game services for Unity 6.",
+  "dependencies": {
+    "com.studio.framework.core": "1.0.0",
+    "com.cysharp.unitask": "2.5.10"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Framework.Input.Tests",
+  "references": [
+    "Framework.Core",
+    "Framework.Runtime.Abstractions",
+    "Framework.Runtime",
+    "Framework.Unity.Abstractions",
+    "Framework.Unity.Runtime",
+    "Framework.Input.Abstractions",
+    "Framework.Input",
+    "UniTask",
+    "Unity.InputSystem"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false,
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

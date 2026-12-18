@@ -1,0 +1,11 @@
+{
+    "aotAssemblies": [
+        "mscorlib",
+        "UniTask"
+    ],
+    "hotAssemblies": [
+        "Game.Hot"
+    ],
+    "entryAssemblyName": "Game.Hot",
+    "entryClassName": "GameFramework.Hot.GameHotEntry"
+}

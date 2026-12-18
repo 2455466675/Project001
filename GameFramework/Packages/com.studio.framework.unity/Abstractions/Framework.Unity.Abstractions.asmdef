@@ -1,0 +1,10 @@
+{
+  "name": "Framework.Unity.Abstractions",
+  "references": [
+    "Framework.Core",
+    "Framework.Runtime.Abstractions",
+    "UniTask"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false
+}

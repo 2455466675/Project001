@@ -1,0 +1,12 @@
+{
+  "name": "com.studio.framework.startup",
+  "version": "1.0.0",
+  "displayName": "Studio Framework Console Startup",
+  "unity": "6000.0",
+  "description": "Headless game flow bootstrap for YooAsset and HybridCLR.",
+  "dependencies": {
+    "com.studio.framework.unity": "1.0.0",
+    "com.studio.framework.yooasset": "1.0.0",
+    "com.studio.framework.hybridclr": "1.0.0"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Framework.Scene",
+  "references": [
+    "Framework.Core",
+    "Framework.Scene.Abstractions",
+    "Framework.Runtime.Abstractions",
+    "Framework.Runtime",
+    "Framework.Unity.Abstractions",
+    "UniTask"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false
+}

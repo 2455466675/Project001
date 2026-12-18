@@ -1,0 +1,15 @@
+{
+  "name": "Framework.Input",
+  "references": [
+    "Framework.Core",
+    "Framework.Runtime.Abstractions",
+    "Framework.Input.Abstractions",
+    "Framework.Runtime",
+    "UniTask",
+    "Framework.Unity.Abstractions",
+    "Framework.Unity.Runtime",
+    "Unity.InputSystem"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false
+}

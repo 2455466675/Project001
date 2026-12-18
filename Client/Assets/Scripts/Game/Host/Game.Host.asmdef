@@ -1,0 +1,26 @@
+{
+    "name": "Game.Host",
+    "rootNamespace": "",
+    "references": [
+        "Framework.Core",
+        "Framework.Runtime",
+        "Framework.Runtime.Abstractions",
+        "Framework.Unity.Abstractions",
+        "Framework.Input",
+        "Framework.Scene",
+        "Framework.Startup",
+        "Framework.Unity.Runtime",
+        "Framework.Adapter.HybridCLR",
+        "Framework.Adapter.YooAsset",
+        "UniTask"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

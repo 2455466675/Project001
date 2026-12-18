@@ -1,0 +1,14 @@
+{
+  "name": "Framework.Adapter.YooAsset",
+  "references": [
+    "Framework.Core",
+    "Framework.Runtime.Abstractions",
+    "Framework.Runtime",
+    "UniTask",
+    "Framework.Unity.Abstractions",
+    "Framework.Unity.Runtime",
+    "YooAsset"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false
+}

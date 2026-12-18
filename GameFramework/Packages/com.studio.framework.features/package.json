@@ -1,0 +1,14 @@
+{
+  "name": "com.studio.framework.features",
+  "displayName": "Studio Framework features",
+  "version": "1.0.0",
+  "unity": "6000.0",
+  "description": "Reusable PC game services for Unity 6.",
+  "dependencies": {
+    "com.studio.framework.unity": "1.0.0",
+    "com.studio.framework.scene": "1.0.0",
+    "com.studio.framework.audio": "1.0.0",
+    "com.studio.framework.input": "1.0.0",
+    "com.unity.ugui": "2.0.0"
+  }
+}

@@ -1,0 +1,19 @@
+{
+    "name": "Game.Hot",
+    "rootNamespace": "",
+    "references": [
+        "Framework.Core",
+        "Framework.Runtime.Abstractions",
+        "Framework.Unity.Abstractions",
+        "UniTask"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

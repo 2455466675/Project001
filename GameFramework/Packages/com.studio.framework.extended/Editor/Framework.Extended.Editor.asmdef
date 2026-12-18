@@ -1,0 +1,22 @@
+{
+  "name": "Framework.Extended.Editor",
+  "references": [
+    "Framework.Core",
+    "Framework.Runtime.Abstractions",
+    "Framework.Runtime",
+    "UniTask",
+    "Framework.Unity.Abstractions",
+    "Framework.Unity.Runtime",
+    "Framework.Input",
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "Framework.Features",
+    "Framework.Extended",
+    "Framework.Editor"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false,
+  "includePlatforms": [
+    "Editor"
+  ]
+}
