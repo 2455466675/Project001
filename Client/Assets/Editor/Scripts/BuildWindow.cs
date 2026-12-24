@@ -1,11 +1,13 @@
 using UnityEditor;
 using UnityEngine;
+using System;
 using HybridCLR.Editor;
 using HybridCLR.Editor.Commands;
 using YooAsset.Editor;
 using System.IO;
 using System.Collections.Generic;
 using YooAsset;
+using GameFramework.Framework.Runtime;
 
 public class BuildWindow : EditorWindow
 {
@@ -404,24 +406,40 @@ public class BuildWindow : EditorWindow
             // The asset collection was reduced to framework bootstrap assets. Clear
             // prior YooAsset bundle outputs so retired project content cannot linger.
             builder.clearBuildCache = true;
-            builder.CopyHotUpdateDLLs();
+            builder.BuildHotUpdateDLL();
             builder.BuildAssetBundle();
+        }
+        finally { DestroyImmediate(builder); }
+    }
+
+    [MenuItem("Build/Console/Build Player")]
+    public static void BuildPlayerFromConsole()
+    {
+        var builder = CreateInstance<BuildWindow>();
+        try
+        {
+            builder.buildTarget = EditorUserBuildSettings.activeBuildTarget;
+            builder.packageOutputPath = Path.GetFullPath(Path.Combine(Application.dataPath, "../../Output"));
+            builder.BuildPlayerPackage(false);
         }
         finally { DestroyImmediate(builder); }
     }
 
     private void BuildHotUpdateDLL()
     {
+        if (buildTarget != EditorUserBuildSettings.activeBuildTarget)
+        {
+            throw new InvalidOperationException(
+                $"热更 DLL 构建必须使用当前活动目标 {EditorUserBuildSettings.activeBuildTarget}，当前选择的是 {buildTarget}。");
+        }
         Debug.Log("===== 1. 编译热更新DLL =====");
 
-        CompileDllCommand.CompileDll(buildTarget);
-        Debug.Log("✓ 编译DLL完成");
-
         PrebuildCommand.GenerateAll();
-        Debug.Log("✓ 生成AOT补充元数据完成");
+        Debug.Log("✓ 编译热更DLL并生成AOT补充元数据完成");
 
         CopyHotUpdateDLLs();
         HotUpdateManifestBuilder.Generate();
+        ValidateHotUpdateArtifacts();
         Debug.Log("✓ 复制DLL并生成启动清单完成");
     }
 
@@ -430,6 +448,7 @@ public class BuildWindow : EditorWindow
         Debug.Log("===== 2. 构建AssetBundle资源包 =====");
 
         HotUpdateManifestBuilder.Generate();
+        ValidateHotUpdateArtifacts();
         BuildParameters buildParameters = CreateBuildParameters();
 
         if (buildParameters == null)
@@ -577,7 +596,7 @@ public class BuildWindow : EditorWindow
         return packRuleResult.GetBundleName(yooAssetPackageName, uniqueBundleName);
     }
 
-    private void BuildPlayerPackage()
+    private void BuildPlayerPackage(bool revealOutput = true)
     {
         Debug.Log("===== 3. 构建整包 =====");
 
@@ -601,7 +620,10 @@ public class BuildWindow : EditorWindow
             Debug.Log($"- 构建大小: {FormatBytes(report.summary.totalSize)}");
             Debug.Log($"- 构建时间: {report.summary.totalTime}");
 
-            EditorUtility.RevealInFinder(outputPath);
+            if (revealOutput)
+            {
+                EditorUtility.RevealInFinder(outputPath);
+            }
         }
         else
         {
@@ -619,14 +641,14 @@ public class BuildWindow : EditorWindow
             Directory.CreateDirectory(fullOutputPath);
         }
 
-        CopyAOTAssemblies();
-        CopyHotUpdateAssemblies();
+        CopyAOTAssemblies(buildTarget);
+        CopyHotUpdateAssemblies(buildTarget);
+        CleanupUnexpectedDllArtifacts(fullOutputPath);
         AssetDatabase.Refresh();
     }
 
-    private void CopyAOTAssemblies()
+    private void CopyAOTAssemblies(BuildTarget target)
     {
-        var target = EditorUserBuildSettings.activeBuildTarget;
         string aotAssembliesSrcDir = SettingsUtil.GetAssembliesPostIl2CppStripDir(target);
         string aotAssembliesDstDir = hybridCLROutputPath;
 
@@ -646,10 +668,8 @@ public class BuildWindow : EditorWindow
         Debug.Log($"✓ 复制了 {count} 个AOT补充元数据DLL");
     }
 
-    private void CopyHotUpdateAssemblies()
+    private void CopyHotUpdateAssemblies(BuildTarget target)
     {
-        var target = EditorUserBuildSettings.activeBuildTarget;
-
         string hotfixDllSrcDir = SettingsUtil.GetHotUpdateDllsOutputDirByTarget(target);
         string hotfixAssembliesDstDir = hybridCLROutputPath;
 
@@ -663,6 +683,61 @@ public class BuildWindow : EditorWindow
             count++;
         }
         Debug.Log($"✓ 复制了 {count} 个热更新DLL");
+    }
+
+    private void CleanupUnexpectedDllArtifacts(string fullOutputPath)
+    {
+        HashSet<string> expectedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string dll in SettingsUtil.AOTAssemblyNames)
+        {
+            expectedNames.Add(dll + ".dll.bytes");
+        }
+        foreach (string dll in SettingsUtil.HotUpdateAssemblyFilesExcludePreserved)
+        {
+            expectedNames.Add(dll + ".bytes");
+        }
+
+        foreach (string file in Directory.GetFiles(fullOutputPath, "*.bytes"))
+        {
+            string fileName = Path.GetFileName(file);
+            if (!expectedNames.Contains(fileName))
+            {
+                AssetDatabase.DeleteAsset(hybridCLROutputPath + "/" + fileName);
+                Debug.Log("[HotUpdate] 移除过期程序集产物 " + fileName);
+            }
+        }
+    }
+
+    private void ValidateHotUpdateArtifacts()
+    {
+        string manifestPath = "Assets/Bundles/Common/HotUpdateManifest.json";
+        HotManifest manifest = JsonUtility.FromJson<HotManifest>(File.ReadAllText(manifestPath));
+        if (manifest == null)
+        {
+            throw new InvalidDataException("热更清单为空: " + manifestPath);
+        }
+        manifest.Validate();
+        string fullOutputPath = Path.Combine(Application.dataPath.Replace("Assets", ""), hybridCLROutputPath);
+        foreach (string name in manifest.hotAssemblies)
+        {
+            EnsureDllArtifact(fullOutputPath, name);
+        }
+        if (manifest.aotAssemblies != null)
+        {
+            foreach (string name in manifest.aotAssemblies)
+            {
+                EnsureDllArtifact(fullOutputPath, name);
+            }
+        }
+    }
+
+    private static void EnsureDllArtifact(string directory, string assemblyName)
+    {
+        string path = Path.Combine(directory, assemblyName + ".dll.bytes");
+        if (!File.Exists(path))
+        {
+            throw new FileNotFoundException("热更清单声明的程序集产物不存在: " + path, path);
+        }
     }
 
     private string[] GetEnabledScenes()

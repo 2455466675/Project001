@@ -112,7 +112,8 @@ namespace Studio.FrameworkEditor
             var runner = UnityEngine.Object.FindFirstObjectByType<FrameworkRunner>();
             var app = runner ? runner.App : null;
             if (app == null) { Debug.Log("No running instance"); return; }
-            Debug.Log($"State {app.Scope.State} | Assets {app.Assets.Entries} | Timers {app.UI.Count+app.Real.Count+app.Game.Count+app.Fixed.Count}");
+            string assetEntries = app.Assets is AssetService assets ? assets.Entries.ToString() : "unknown";
+            Debug.Log($"State {app.Scope.State} | Assets {assetEntries} | Timers {app.UI.Count+app.Real.Count+app.Game.Count+app.Fixed.Count}");
         }
     }
 }

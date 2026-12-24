@@ -378,6 +378,7 @@ namespace GameFramework.Framework.Runtime
         private async UniTask<List<Exception>> CleanupAsync()
         {
             List<Exception> errors = new List<Exception>();
+            CancelResources(errors);
             await StopServicesAsync(errors);
             await DisposeServicesAsync(errors);
             await DisposeResourcesAsync(errors);
@@ -388,6 +389,7 @@ namespace GameFramework.Framework.Runtime
         {
             State = FrameworkScopeState.Stopping;
             List<Exception> errors = new List<Exception>();
+            CancelResources(errors);
             try
             {
                 await DisposeChildrenAsync(errors);
@@ -409,6 +411,18 @@ namespace GameFramework.Framework.Runtime
             }
 
             shutdown.TrySetResult();
+        }
+
+        private void CancelResources(List<Exception> errors)
+        {
+            try
+            {
+                resources.CancelPending();
+            }
+            catch (Exception exception)
+            {
+                errors.Add(exception);
+            }
         }
 
         private async UniTask DisposeChildrenAsync(List<Exception> errors)

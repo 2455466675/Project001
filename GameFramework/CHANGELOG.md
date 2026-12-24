@@ -3,11 +3,15 @@
 ## 未发布
 
 - 启动流程改为“应用服务 → 项目服务 → 内容阶段 → 代码阶段 → 游戏逻辑”；`IFrameworkContentService` 只保留 `PrepareAsync`，`ReadBytesAsync` 移除，资源读取统一由 `IAssetService` 负责。
-- `IProjectEntry` 只作为 AOT 项目组合根提供项目模块；新增 `IGameFlowFactory` 作为代码加载器加载的流程入口，`AotCodeLoader` 改为返回 `IGameFlowFactory`。
+- AOT 组合根通过 `FrameworkBootstrapSetup.ProjectModules` 提供项目模块；新增 `IGameFlowFactory` 作为代码加载器加载的流程入口，`AotCodeLoader` 改为返回 `IGameFlowFactory`。
 - `IGameFlowFactory.CreateFlow` 不再向流程传递 `ILifetimeScope`；流程自己创建的资源在 `StopAsync` 中释放，框架内部继续按作用域顺序清理服务与资源。
 - `HybridCLRCodeLoader` 改为通过 `IAssetService` 读取清单和程序集；`YooAssetSource` 默认复用内容服务准备阶段创建的包。
 - 输入动作资源改为在内容阶段完成后由游戏流程调用 `IFrameworkInputService.LoadAsync` 加载，服务启动阶段不再读取资源。
-- Project001 使用 AOT 的 `Game.Host`（含 `GameHostEntry`、`GameHostRunner` 和 `SaveSlots`）和只提供流程入口的热更程序集 `Game.Hot`；热更清单改为指向 `IGameFlowFactory`。
+- Project001 使用 AOT 的 `Game.Host`（含 `GameHostRunner` 和 `SaveSlots`）和只提供流程入口的热更程序集 `Game.Hot`；热更清单改为指向 `IGameFlowFactory`。
+- `FrameworkBootstrap` 不再强制登记未配置的内容服务和代码加载服务；日志、存储、资源服务未提供时创建本地默认实现，恢复无热更的最小启动路径。
+- 作用域在停止服务前取消资源 Token；`AssetService.DisposeAsync` 等待在途加载结束后再返回；Player 退出时通过 `Application.wantsToQuit` 等待异步清理完成再真正退出。
+- `Pack Builtin Content` 重新编译热更 DLL、生成 AOT 元数据、清理不属于当前清单的 DLL 产物并用清单校验产物；新增 `Build/Console/Build Player`。修复打包复制使用编辑器当前目标而非所选目标的问题。
+- `ExtendedRunner` 更新为当前 `FrameworkBootstrapSetup` 组合接口；启动与流程测试夹具同步到 `ProjectModules` 接口。Unity EditMode 测试 76/76 通过。
 
 ## 1.0.0
 
@@ -25,8 +29,8 @@
 
 ## 尚待验证
 
-- 完整 Windows Player 构建以及干净机器上的模板复现。
+- 干净机器上的三类模板完整复现。
 - YooAsset 远程更新、HybridCLR 发布链路和目标平台 AOT 配置。
 - 长时运行、异常退出、磁盘空间不足和真实损坏存档下的恢复测试。
-- 完整的 StandardPC 与 Extended 自动化测试覆盖。
+- StandardPC 与 Extended 的完整自动化测试覆盖。
 - 音频实际播放、淡入淡出以及 Player 音频输出待运行验证。

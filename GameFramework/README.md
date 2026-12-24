@@ -30,14 +30,14 @@ Minimal 适合只需要基础生命周期、存储和资源接口的项目；场
 2. 确认项目安装 UniTask。输入、音频和 UI 功能由相应包提供，只有需要时才加入。
 3. 基础框架场景使用 `Framework/Create/Minimal`。需要热更新的项目安装 startup 包，再使用 `Framework/Create/Headless Hot Update Host`。
 4. 检查 Assets/FrameworkOptions.asset 中的数据目录和示例场景配置。
-5. 将项目服务作为 FrameworkBootstrap 的显式依赖进行组合；服务模块由 AOT 项目入口提供。项目玩法代码放入项目自己的程序集，并从宿主或项目组合根调用。
+5. 将项目服务作为 FrameworkBootstrap 的显式依赖进行组合；AOT 组合根通过 `FrameworkBootstrapSetup.ProjectModules` 提供项目服务模块。项目玩法代码放入项目自己的程序集，并从宿主或项目组合根调用。
 6. 使用 Framework/Validate sample 检查示例场景，或运行 Framework/Runtime diagnostics 查看运行状态。
 
 ## Project001 接入
 
 [Client 的包清单](../Client/Packages/manifest.json) 通过相对路径引用 core、runtime、unity、scene、audio、input、yooasset、hybridclr 和 startup。`Client/Assets/Init.unity` 只挂载 AOT 项目 Runner `GameHostRunner`；`Game.Host` 为 AOT 项目程序集，`Game.Hot` 只提供热更流程入口。Console 会记录服务、内容阶段、YooAsset 资源包、程序集装载和最小入口的启动日志。详细启动次序、失败回滚、无热更新独立启动方法和接入步骤见[启动与接入说明](../docs/architecture/framework-startup-guide.md)。
 
-修改共享包后，可在 Client 中直接运行 EditMode 测试。发布前通过 `Build/BuildWindow` 依次编译热更新 DLL、构建 YooAsset 资源包和 Player。程序集顺序及存档兼容约定见[架构文档](../docs/architecture/universal-game-framework.md#project001-接入记录)。
+修改共享包后，可在 Client 中直接运行 EditMode 测试。`Build/Console/Pack Builtin Content` 会重新编译热更 DLL、生成 AOT 元数据并打包内置内容，`Build/Console/Build Player` 构建 Windows Player；`Build/BuildWindow` 继续提供交互式入口。程序集顺序及存档兼容约定见[架构文档](../docs/architecture/universal-game-framework.md#project001-接入记录)。
 
 ## 隔离验证
 

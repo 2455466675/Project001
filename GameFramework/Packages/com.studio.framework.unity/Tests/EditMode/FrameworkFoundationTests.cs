@@ -124,6 +124,7 @@ namespace Framework.Tests
             try
             {
                 bootstrap.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
+                bootstrap.StartProjectAsync(CancellationToken.None).GetAwaiter().GetResult();
                 bootstrap.StopAsync().GetAwaiter().GetResult();
 
                 Assert.That(probe.WasRootAliveDuringStop, Is.True);
@@ -131,6 +132,43 @@ namespace Framework.Tests
             }
             finally
             {
+                UnityEngine.Object.DestroyImmediate(options);
+                if (Directory.Exists(directory))
+                {
+                    Directory.Delete(directory, true);
+                }
+            }
+        }
+
+        [Test]
+        public void Bootstrap_WithOnlyPlatform_CreatesDefaultServicesAndSkipsOptionalStages()
+        {
+            string directory = Path.Combine(Path.GetTempPath(), "Framework.Bootstrap." + Guid.NewGuid().ToString("N"));
+            var options = ScriptableObject.CreateInstance<FrameworkOptions>();
+            options.dataFolder = "TestData";
+            FrameworkBootstrap bootstrap = null;
+            try
+            {
+                bootstrap = new FrameworkBootstrap(options, new FrameworkBootstrapSetup
+                {
+                    Platform = new TestPlatform(directory),
+                });
+                bootstrap.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
+                bootstrap.StartProjectAsync(CancellationToken.None).GetAwaiter().GetResult();
+                bootstrap.PrepareContentAsync(CancellationToken.None).GetAwaiter().GetResult();
+
+                Assert.That(bootstrap.Logger, Is.InstanceOf<UnityFrameworkLogger>());
+                Assert.That(bootstrap.Storage, Is.InstanceOf<LocalFileStorage>());
+                Assert.That(bootstrap.Assets, Is.InstanceOf<AssetService>());
+                Assert.That(bootstrap.CodeLoader, Is.Null);
+                bootstrap.StopAsync().GetAwaiter().GetResult();
+            }
+            finally
+            {
+                if (bootstrap != null)
+                {
+                    bootstrap.StopAsync().GetAwaiter().GetResult();
+                }
                 UnityEngine.Object.DestroyImmediate(options);
                 if (Directory.Exists(directory))
                 {

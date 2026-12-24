@@ -13,6 +13,10 @@ namespace GameFramework.Framework.Runtime
         private UniTaskCompletionSource shutdown;
         private bool started;
         private bool ownsOptions;
+#if !UNITY_EDITOR
+        private bool quitReady;
+        private bool quitHookRegistered;
+#endif
 
         public FrameworkBootstrap App { get; private set; }
         public bool Ready { get; private set; }
@@ -21,7 +25,14 @@ namespace GameFramework.Framework.Runtime
 
         protected virtual void Start()
         {
-             Boot().Forget();
+#if !UNITY_EDITOR
+            if (!quitHookRegistered)
+            {
+                Application.wantsToQuit += OnWantsToQuit;
+                quitHookRegistered = true;
+            }
+#endif
+            Boot().Forget();
         }
 
         protected virtual void Update()
@@ -56,12 +67,48 @@ namespace GameFramework.Framework.Runtime
 
         protected virtual void OnDestroy()
         {
+#if !UNITY_EDITOR
+            if (quitHookRegistered)
+            {
+                Application.wantsToQuit -= OnWantsToQuit;
+                quitHookRegistered = false;
+            }
+#endif
             if (shutdown == null)
             {
                 IsApplicationStopping = true;
                 ShutdownAsync().Forget();
             }
         }
+
+#if !UNITY_EDITOR
+        private bool OnWantsToQuit()
+        {
+            if (quitReady)
+            {
+                return true;
+            }
+            FinishQuitAsync().Forget();
+            return false;
+        }
+
+        private async UniTaskVoid FinishQuitAsync()
+        {
+            IsApplicationStopping = true;
+            try
+            {
+                await ShutdownAsync();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+            quitReady = true;
+            // 当前帧正处于 wantsToQuit 的否决栈中；让否决先返回，再在下一帧重新发起退出。
+            await UniTask.Yield(PlayerLoopTiming.Update);
+            Application.Quit();
+        }
+#endif
 
         private async UniTask Boot()
         {

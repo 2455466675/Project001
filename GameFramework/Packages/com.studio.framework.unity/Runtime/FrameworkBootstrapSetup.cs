@@ -3,8 +3,8 @@ using System.Collections.Generic;
 namespace GameFramework.Framework.Runtime
 {
     /// <summary>
-    /// 应用宿主的组合参数。内容由组合根显式选择，未设置时内容阶段直接跳过；
-    /// 项目模块由 AOT 的 IProjectEntry 提供，这里只登记应用级模块。
+    /// 应用宿主的组合参数。内容与代码加载由组合根显式选择，未设置时对应阶段跳过；
+    /// 日志、存储和资源服务未设置时使用本地默认实现；项目模块由 AOT 组合根通过 ProjectModules 直接提供。
     /// </summary>
     public sealed class FrameworkBootstrapSetup
     {

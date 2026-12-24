@@ -98,6 +98,55 @@ namespace Framework.Tests
         }
 
         [Test]
+        public void Dispose_CancelsResourceTokenBeforeStoppingServices()
+        {
+            ProbeService probe = null;
+            FrameworkScope scope = null;
+            FrameworkServicePlan plan = Plan(services =>
+            {
+                services.Add<IAlpha, ProbeService>(() =>
+                {
+                    probe = new ProbeService(new List<string>(), "probe");
+                    probe.ResourceToken = scope.Resources.Token;
+                    return probe;
+                });
+            });
+            scope = new FrameworkScope("root", plan);
+            scope.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
+
+            scope.DisposeAsync().GetAwaiter().GetResult();
+
+            Assert.That(probe.ResourceTokenCanceledOnStop, Is.True);
+        }
+
+        [Test]
+        public void Start_WhenServiceFails_CancelsResourceTokenBeforeCleanup()
+        {
+            ProbeService probe = null;
+            FrameworkScope scope = null;
+            FrameworkServicePlan plan = Plan(services =>
+            {
+                services.Add<IAlpha, ProbeService>(() =>
+                {
+                    probe = new ProbeService(new List<string>(), "probe");
+                    probe.ResourceToken = scope.Resources.Token;
+                    return probe;
+                });
+                services.Add<IBeta, ProbeService>(() => new ProbeService(new List<string>(), "failed")
+                {
+                    StartException = new InvalidOperationException("start failed"),
+                });
+            });
+            scope = new FrameworkScope("root", plan);
+
+            Assert.Throws<InvalidOperationException>(
+                () => scope.StartAsync(CancellationToken.None).GetAwaiter().GetResult());
+
+            Assert.That(probe.ResourceTokenCanceledOnStop, Is.True);
+            Assert.That(scope.Resources.Token.IsCancellationRequested, Is.True);
+        }
+
+        [Test]
         public void Update_DrivesServicesInStartOrder_OnlyWhileStarted()
         {
             List<string> calls = new List<string>();

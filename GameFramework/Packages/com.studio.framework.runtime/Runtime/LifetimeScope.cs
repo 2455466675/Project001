@@ -63,6 +63,11 @@ namespace GameFramework.Framework.Runtime
             return done.Task;
         }
 
+        internal void CancelPending()
+        {
+            cancellation.Cancel();
+        }
+
         private void CheckOpen()
         {
             if (IsDisposed)

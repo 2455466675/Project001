@@ -64,6 +64,8 @@ namespace GameFramework.Framework.Runtime
 
         private readonly IAssetSource source;
         private readonly Dictionary<(string, Type), Entry> cache = new Dictionary<(string, Type), Entry>();
+        private int activeFetches;
+        private UniTaskCompletionSource drained;
         private bool disposed;
 
         public int Entries => cache.Count;
@@ -156,11 +158,20 @@ namespace GameFramework.Framework.Runtime
         public override UniTask DisposeAsync()
         {
             Dispose();
-            return UniTask.CompletedTask;
+            if (activeFetches == 0)
+            {
+                return UniTask.CompletedTask;
+            }
+            if (drained == null)
+            {
+                drained = new UniTaskCompletionSource();
+            }
+            return drained.Task;
         }
 
         private async UniTask Fetch<T>((string address, Type type) key, Entry item) where T : Object
         {
+            activeFetches++;
             try
             {
                 var lease = await source.AcquireAsync<T>(key.address);
@@ -175,7 +186,15 @@ namespace GameFramework.Framework.Runtime
                 cache.Remove(key);
                 item.Ready.TrySetException(e);
             }
-            finally { Collect(key, item); }
+            finally
+            {
+                Collect(key, item);
+                activeFetches--;
+                if (activeFetches == 0 && drained != null)
+                {
+                    drained.TrySetResult();
+                }
+            }
         }
 
         private void Drop((string, Type) key, Entry item)

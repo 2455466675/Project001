@@ -36,7 +36,7 @@ namespace Framework.Tests
             {
                 Content = content,
                 CodeLoader = codeLoader,
-
+                ProjectModules = new[] { projectModule },
             });
             fixture.Bootstrap.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
             fixture.Bootstrap.StartProjectAsync(CancellationToken.None).GetAwaiter().GetResult();
@@ -46,7 +46,7 @@ namespace Framework.Tests
             Assert.That(calls, Is.EqualTo(new[]
             {
                 "Content.Start", "CodeLoader.Start",
-                "Entry.Modules", "ProjectService.Start",
+                "ProjectService.Start",
                 "Content.Prepare",
                 "ProjectService.Stop", "ProjectService.Dispose",
                 "CodeLoader.Stop", "Content.Stop",
@@ -105,6 +105,21 @@ namespace Framework.Tests
         }
 
         [Test]
+        public void Bootstrap_WithoutContentOrCodeLoader_SkipsOptionalStages()
+        {
+            using var fixture = new BootstrapFixture(new FrameworkBootstrapSetup());
+
+            fixture.Bootstrap.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
+            fixture.Bootstrap.StartProjectAsync(CancellationToken.None).GetAwaiter().GetResult();
+            fixture.Bootstrap.PrepareContentAsync(CancellationToken.None).GetAwaiter().GetResult();
+
+            Assert.That(fixture.Bootstrap.CodeLoader, Is.Null);
+            Assert.That(fixture.Bootstrap.Scope.IsStarted, Is.True);
+            fixture.Bootstrap.StopAsync().GetAwaiter().GetResult();
+            Assert.That(fixture.Bootstrap.Scope.State, Is.EqualTo(FrameworkScopeState.Stopped));
+        }
+
+        [Test]
         public void ContentPrepareFailure_SkipsCodeLoadingAndFlowStart()
         {
             var calls = new List<string>();
@@ -143,7 +158,7 @@ namespace Framework.Tests
                 services => services.AddInstance<IProjectService>(projectService));
             using var fixture = new BootstrapFixture(new FrameworkBootstrapSetup
             {
-                ProjectModules = new[] { appModule },
+                ProjectModules = new[] { appModule, projectModule },
             });
             var flow = new RecordingFlow(calls, () => !fixture.Bootstrap.Scope.Resources.IsDisposed,
                 () => fixture.Bootstrap.Scope.IsStarted);
@@ -162,11 +177,11 @@ namespace Framework.Tests
             Assert.That(calls, Is.EqualTo(new[]
             {
                 "AppService.Start",
-                "Entry.Modules", "ProjectService.Start",
+                "ProjectService.Start",
                 "Factory.Flow", "Flow.Start",
                 "Flow.Stop",
-                "ProjectService.Stop", "ProjectService.Dispose",
-                "AppService.Stop", "AppService.Dispose",
+                "ProjectService.Stop", "AppService.Stop",
+                "ProjectService.Dispose", "AppService.Dispose",
             }));
         }
 
@@ -182,7 +197,7 @@ namespace Framework.Tests
                 services => services.AddInstance<IProjectService>(projectService));
             using var fixture = new BootstrapFixture(new FrameworkBootstrapSetup
             {
-                ProjectModules = new[] { appModule },
+                ProjectModules = new[] { appModule, projectModule },
             });
             fixture.Bootstrap.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
             fixture.Bootstrap.StartProjectAsync(CancellationToken.None).GetAwaiter().GetResult();
@@ -208,7 +223,10 @@ namespace Framework.Tests
             var projectModule = new TestModule("project-service",
                 services => services.AddInstance<IProjectService>(projectService));
             var factory = new RecordingFlowFactory(calls, new RecordingFlow(calls));
-            using var fixture = new BootstrapFixture(new FrameworkBootstrapSetup {});
+            using var fixture = new BootstrapFixture(new FrameworkBootstrapSetup
+            {
+                ProjectModules = new[] { projectModule },
+            });
             fixture.Bootstrap.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
             fixture.Bootstrap.StartProjectAsync(CancellationToken.None).GetAwaiter().GetResult();
             fixture.Bootstrap.PrepareContentAsync(CancellationToken.None).GetAwaiter().GetResult();
@@ -234,7 +252,7 @@ namespace Framework.Tests
                 fixture.Bootstrap.StartFlowAsync(factory, CancellationToken.None).GetAwaiter().GetResult());
             fixture.Bootstrap.StopAsync().GetAwaiter().GetResult();
 
-            Assert.That(calls, Is.EqualTo(new[] { "Entry.Modules", "Factory.Flow", "Flow.Start", "Flow.Stop" }));
+            Assert.That(calls, Is.EqualTo(new[] { "Factory.Flow", "Flow.Start", "Flow.Stop" }));
         }
     }
 }

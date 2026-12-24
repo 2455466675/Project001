@@ -3,9 +3,13 @@
   <assembly fullname="Framework.Core">
     <type fullname="GameFramework.Framework.IFrameworkLogger" preserve="all" />
   </assembly>
+  <assembly fullname="Framework.Runtime.Abstractions">
+    <type fullname="GameFramework.Framework.IProjectServices" preserve="all" />
+  </assembly>
   <assembly fullname="Framework.Unity.Abstractions">
     <type fullname="GameFramework.Framework.IGameContext" preserve="all" />
     <type fullname="GameFramework.Framework.IGameFlow" preserve="all" />
+    <type fullname="GameFramework.Framework.IGameFlowFactory" preserve="all" />
   </assembly>
   <assembly fullname="UniTask">
     <type fullname="Cysharp.Threading.Tasks.UniTask" preserve="all" />

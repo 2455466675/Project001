@@ -28,6 +28,8 @@ namespace Framework.Tests
         public Exception StartException { get; set; }
         public Exception StopException { get; set; }
         public Exception DisposeException { get; set; }
+        public CancellationToken ResourceToken { get; set; }
+        public bool ResourceTokenCanceledOnStop { get; private set; }
 
         public ProbeService(List<string> calls, string name)
         {
@@ -65,6 +67,7 @@ namespace Framework.Tests
         public override UniTask StopAsync(CancellationToken cancellationToken)
         {
             calls.Add(name + ".Stop");
+            ResourceTokenCanceledOnStop = ResourceToken.IsCancellationRequested;
             if (StopException != null)
             {
                 throw StopException;

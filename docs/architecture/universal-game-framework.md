@@ -94,8 +94,8 @@
 ### 内容与代码加载
 
 - 内容服务契约提供独立的内容准备阶段 `IFrameworkContentService.PrepareAsync`，阻塞等待资源初始化、热更下载和校验；是否存在热更由实现决定。资源读取统一由 `IAssetService` 负责。
-- AOT 项目入口 `IProjectEntry` 只提供项目作用域模块；`AotCodeLoader` 为无热更项目提供编译期 `IGameFlowFactory`；`HybridCLRCodeLoader` 通过 `IAssetService` 读取热更清单、装载程序集并创建流程入口。
-- 组合根在 FrameworkBootstrapSetup 中选择内容、代码加载实现和 AOT 项目入口。内容服务在服务启动阶段只建立实例，内容准备在应用和项目服务启动完成后执行；资源服务晚于内容服务释放。
+- AOT 组合根在 `FrameworkBootstrapSetup.ProjectModules` 中直接提供项目作用域模块；`AotCodeLoader` 为无热更项目提供编译期 `IGameFlowFactory`；`HybridCLRCodeLoader` 通过 `IAssetService` 读取热更清单、装载程序集并创建流程入口。
+- 组合根在 `FrameworkBootstrapSetup` 中选择内容、代码加载实现和项目模块。内容服务在服务启动阶段只建立实例，内容准备在应用和项目服务启动完成后执行；资源服务晚于内容服务释放。未提供日志、存储、资源服务时，Bootstrap 使用 Unity 日志、本地文件存储和基于 Resources 的默认资源服务。
 - 未提供内容服务时跳过内容阶段；未提供代码加载服务时，FrameworkRunner 保持本地空流程行为。
 
 ### PC 通用功能
@@ -108,10 +108,10 @@
 
 ## 生命周期和所有权
 
-1. Runner 创建 FrameworkBootstrap，并传入启动选项和 FrameworkBootstrapSetup；后者提供资源源、平台、日志、可选内容和代码加载服务、AOT 项目入口以及应用级模块。
-2. Bootstrap 创建宿主设施，并通过模块把日志、存储、内容（可选）、资源服务和代码加载（可选）注册进应用作用域。应用级模块继续追加服务和依赖。
+1. Runner 创建 FrameworkBootstrap，并传入启动选项和 FrameworkBootstrapSetup；后者提供平台、可选日志、存储、资源服务、内容、代码加载服务以及项目模块。
+2. Bootstrap 创建宿主设施，并通过应用模块把日志、存储、内容（可选）、资源服务和代码加载（可选）注册进应用作用域。未配置日志、存储或资源服务时使用默认实现。
 3. FrameworkScope 按依赖顺序启动应用服务：日志和存储先于内容，内容先于资源服务，资源服务先于代码加载。内容服务在服务启动阶段只建立实例，不初始化资源包。
-4. 应用服务启动完成后，Bootstrap 根据 AOT 项目入口 `IProjectEntry.CreateModules` 创建并启动项目作用域；项目入口未配置时项目作用域为空。
+4. 应用服务启动完成后，Bootstrap 使用 `FrameworkBootstrapSetup.ProjectModules` 创建并启动项目作用域；未提供项目模块时项目作用域为空。
 5. 启动流程调用 `IFrameworkContentService.PrepareAsync` 等待内容就绪；该阶段可以包含资源包初始化、热更下载和校验，框架不判断是否存在热更。
 6. 内容阶段成功后，代码加载服务通过 `IAssetService` 读取热更清单和程序集并返回 `IGameFlowFactory`。Bootstrap 调用 `IGameFlowFactory.CreateFlow`，传入只解析项目作用域服务的 `IProjectServices`，然后调用 `IGameFlow.StartAsync`。
 7. 游戏帧由 Runner 驱动时钟，并依次驱动应用作用域和项目作用域服务。游戏暂停时，真实时间和 UI 时间仍可继续。
@@ -122,7 +122,7 @@
 
 ### 项目作用域和入口
 
-- AOT 项目入口 `IProjectEntry.CreateModules` 返回项目作用域模块；它必须位于 AOT 程序集，不能由热更代码提供。
+- AOT 组合根通过 `FrameworkBootstrapSetup.ProjectModules` 提供项目作用域模块；这些模块必须位于 AOT 程序集，不能由热更代码提供。
 - 项目作用域启动并完成内容阶段后，代码加载服务返回 `IGameFlowFactory`；Bootstrap 调用 `CreateFlow`，通过 `IProjectServices` 读取项目作用域服务并创建 `IGameFlow`。
 - 项目作用域继承应用作用域的服务解析能力，拥有项目服务、项目资源和自己的更新顺序。
 - 宿主驱动项目作用域 Update、FixedUpdate 和 LateUpdate。关闭时先停止流程，再释放项目作用域，最后释放应用作用域。
@@ -131,8 +131,8 @@
 ## 项目接入约定
 
 - 项目玩法代码放在项目自身的程序集和目录中，按需实现 IFrameworkService、IFrameworkUpdatable 等契约；服务模块和服务实现留在 AOT。
-- 项目通过 AOT 入口返回的模块登记项目作用域服务；应用级扩展服务通过 FrameworkBootstrapSetup.ApplicationModules 登记。服务依赖由声明决定启动和停止顺序，并以构造参数或接口传递依赖。
-- 内容、代码加载和项目入口由组合根通过 FrameworkBootstrapSetup 选择；无热更项目可以使用 AotCodeLoader，热更项目使用 HybridCLRCodeLoader 加载 `IGameFlowFactory`。
+- 项目通过 AOT 组合根提供的 `ProjectModules` 登记项目作用域服务。服务依赖由声明决定启动和停止顺序，并以构造参数或接口传递依赖。
+- 内容、代码加载和项目模块由组合根通过 `FrameworkBootstrapSetup` 选择；无热更项目可以使用 AotCodeLoader，热更项目使用 HybridCLRCodeLoader 加载 `IGameFlowFactory`。
 - 不把玩法类型、玩法事件、关卡 ID、存档槽或存档格式放入通用包。
 - 项目存档服务自行定义槽位、内容、校验、备份和版本迁移，只通过框架原始存储读写字节。
 - 对资源句柄、输入上下文、事件订阅、任务和窗口作用域都明确指定所有者。
@@ -196,35 +196,23 @@
 
 ## Project001 接入记录
 
-[Client 的包清单](../../Client/Packages/manifest.json) 引用仓库内 core、runtime、unity、scene、audio、input、yooasset、hybridclr 和 startup。本轮已将 Party、Battle、UI、旧配置、测试、专用 Editor 工具和游戏资源连同 `.meta` 移到 `Output/Framework/Project001/RetiredGameplay/Assets`，保留原文件供回查。Client 保留单一 `Init` 场景、通用框架服务和一个最小热更入口。
+[Client 的包清单](../../Client/Packages/manifest.json) 引用仓库内 core、runtime、unity、scene、audio、input、yooasset、hybridclr 和 startup。Client 保留单一 `Init` 场景、通用框架服务、AOT 项目 Runner `GameHostRunner` 和只提供热更入口的 `Game.Hot`。Party、Battle、旧 UI 与具体玩法资源不在活跃源码和资源收集器中；features、editor、extended 可选包不进入 Client，由 `verify.cjs Extended` 的隔离工程做编译验证。
 
 启动和退出次序如下。
 
-1. Unity 加载 `Init` 中唯一的 AOT 项目 Runner `GameHostRunner`，创建默认 `FrameworkOptions` 和 `UnityFrameworkLogger`。
-2. `GameHostRunner` 继承 `HotUpdateRunner`，通过 `FrameworkBootstrapSetup` 提供 YooAsset 内容、基于 `YooAssetSource(content)` 的 `IAssetService`、Unity 日志、HybridCLR 代码加载服务和 AOT 项目入口 `GameHostEntry`。
+1. Unity 加载 `Init` 中唯一的 AOT 项目 Runner `GameHostRunner`（直接继承 `FrameworkRunner`），使用默认 `FrameworkOptions`。
+2. `GameHostRunner.Compose` 创建 Unity 日志、本地平台、YooAsset 内容服务、基于 `YooAssetSource(content)` 的 `IAssetService`、HybridCLR 代码加载服务和本地文件存储，并通过 `FrameworkBootstrapSetup.ProjectModules` 提交 `FrameworkInputModule("InputPlaceholder")` 与 `FrameworkSceneModule`。
 3. `FrameworkScope` 按依赖顺序启动应用服务。YooAsset 内容服务在服务启动阶段只建立实例，资源包在后续内容阶段初始化：Editor 使用模拟包，Player 使用 StreamingAssets 离线包，并读取资源版本和资源清单。项目作用域启动后登记 `FrameworkInputModule("InputPlaceholder")` 和 `FrameworkSceneModule`；输入动作资源此时不加载。
 4. `FrameworkBootstrap.PrepareContentAsync` 调用 `IFrameworkContentService.PrepareAsync`，阻塞等待内容准备完成。
 5. HybridCLR 代码加载服务通过 `IAssetService` 读取热更清单和程序集，验证入口程序集及程序集名称。Player 按清单装入 AOT 补充元数据，再按清单顺序加载热更 DLL；Editor 只解析现有编辑器程序集并记录模拟路径。
 6. 代码加载服务返回实现 `IGameFlowFactory` 的 `GameHotEntry`。`FrameworkBootstrap` 调用 `CreateFlow` 创建空流程 `GameHotFlow`，传入只解析项目作用域的 `IProjectServices`，然后启动流程。本工程仅输出空流程启动日志，不加载场景、玩法或 UI。
-7. 退出时先取消启动和项目流程，再释放项目作用域的服务与资源，随后释放应用作用域的服务与资源（内容服务在此释放 YooAsset 包）；项目作用域先于应用作用域释放。
+7. 退出时先取消资源 Token 和启动令牌，停止游戏流程；随后先释放项目作用域，再逆序停止并释放应用作用域服务与资源（内容服务最后销毁 YooAsset 包）。Player 通过 `Application.wantsToQuit` 把退出推迟到异步清理完成后的下一帧，再重新发起退出。
 8. 启动阶段失败会记录阶段、异常并执行同一清理链。取消启动会写明取消阶段。Player 失败时返回错误码。
 
 ### 热更新和验证
 
-[HybridCLR 设置](../../Client/ProjectSettings/HybridCLRSettings.asset) 目前只把 `Game.Hot` 列为热更程序集，`Game.Host` 为 AOT 项目程序集。按 HybridCLR 设置生成 [热更清单](../../Client/Assets/Bundles/Common/HotUpdateManifest.json)，Builder 会验证热更入口实现 `IGameFlowFactory`。构建菜单 `Build/Console/Pack Builtin Content` 将热更 DLL、AOT 补充元数据和清单打入 YooAsset 包；当前 Player 离线内置包尚未重新打包，仍包含旧的热更文件。Player 构建前需生成配套 HybridCLR 桥接与 AOT 文件。
+[HybridCLR 设置](../../Client/ProjectSettings/HybridCLRSettings.asset) 目前只把 `Game.Hot` 列为热更程序集，`Game.Host` 为 AOT 项目程序集。按 HybridCLR 设置生成 [热更清单](../../Client/Assets/Bundles/Common/HotUpdateManifest.json)，Builder 会验证热更入口实现 `IGameFlowFactory`。`Build/Console/Pack Builtin Content` 会在当前构建目标上重新编译热更 DLL、生成 AOT 补充元数据、复制清单声明的产物、删除旧的未声明 DLL 产物、校验清单并打包内置内容；`Build/Console/Build Player` 负责构建 Player。
 
-上一轮已核对启动包及 Host 在 Unity 中编译。HotUpdateRunner 编辑器 Play 流程和 37 项 EditMode 测试已通过。应用退出时 YooAsset 会清空待处理操作，Runner 已增加同步释放独占 Runtime 的路径，并在 Console 记录作用域、热更服务和框架退出完成。YooAsset ScriptableBuildPipeline 首次因 SBP Shader 任务缺少 `IBundleExplictObjectLayout` context object 失败。当前空项目没有 Shader，关闭收集器 Shader 自动收集后，YooAsset 版本 `1.0.0` 内置包构建成功。包清单只列出热更 manifest、`Game.Host.dll`、`mscorlib.dll` 和 `UniTask.dll`，StreamingAssets 旧玩法包已被清除。当前 SBP 锁定版本为 2.1.4，而 YooAsset 声明依赖 1.21.25，项目启用 Shader bundle 前需验证兼容性。Player 实际装载仍待复核。历史 Party/Battle 和 71 项测试的成功记录属于移除内容前的状态。
+2026-12-24 的验证结果：Unity 编译 0 错误 0 警告；EditMode 76/76 通过；内置包重新生成 `HotUpdateManifest`、`InputPlaceholder`、`Game.Hot.dll`、`mscorlib.dll`、`UniTask.dll` 五个地址和两个 bundle，旧 `GF_HotUpdate_*` 与旧玩法 bundle 已清除；Windows Player 构建成功（约 1.16 GB），`-frameworkSmoke` 日志确认 AOT 元数据补充、`Game.Hot.dll` 装载、`GameHotFlow` 启停和框架清理完成，进程退出码 0。`verify.cjs Extended` 隔离工程也通过 Unity batchmode 编译，覆盖 features、editor、extended 三个可选包。
 
-内容包与代码加载服务、项目作用域与项目入口加入后，相关工程已通过编译；本轮未重新运行 EditMode/PlayMode 测试。
-
-输入模块已登记到 `GameHostEntry`，`InputPlaceholder.inputactions` 作为空占位加入 YooAsset 收集目录；本轮通过编译验证，未重建 YooAsset 内置包，也未运行输入测试或 PlayMode。
-
-项目入口创建流程时新增 `IProjectServices` 视图，仅解析项目作用域注册的服务；本轮通过编译验证，未运行 EditMode/PlayMode 测试。
-
-场景能力已拆为 `com.studio.framework.scene`，应用作用域不再注册或暴露 `IFrameworkScenes`；Project001 通过项目模块登记资源包场景服务。示例 `StandardRunner` 仍使用自定义 Runner 组合，直接持有 `LocalScenes`，尚未整体迁入项目入口。
-
-音频能力已拆为 `com.studio.framework.audio`，提供 `IFrameworkAudio`、`FrameworkAudioService` 和可选的 `FrameworkAudioModule`。示例 `StandardRunner` 改用该服务，直接创建后登记到应用作用域释放；项目作用域通过模块按需登记音频能力。本轮通过临时 MSBuild 工程编译验证，未运行 EditMode/PlayMode 测试。
-
-资源服务已收敛为单一的 `IAssetService`：删除 `IFrameworkAssets`、`FrameworkAssetManager`、`AssetEntry` 和 `IAssetProvider` 旧链路。为兼容资源包场景，`IAssetSource` 增加场景加载方法，`AssetService` 转发场景加载并保留资源租约语义；输入模块改为持有 `IAssetHandle<InputActionAsset>` 并在释放时归还租约，场景模块改为依赖 `IAssetService`。YooAsset 适配器的 `YooAssetSource` 直接提供资源与场景加载。本轮通过临时 MSBuild 工程编译验证，未运行 EditMode/PlayMode 测试。
-
-启动阶段已调整为“应用服务 → 项目服务 → 内容阶段 → 代码阶段 → 游戏逻辑”。Unity 编译 0 错误 0 警告，EditMode 测试 71/71 通过；Editor Play 日志确认 `GameHostRunner`、项目服务、内容阶段和 `Game.Hot` 空流程的启动与关闭。按要求未重新打包 YooAsset 资源包或 Player，因此 Player 的 `Game.Hot` 装载尚未验证。
+当前限制：Player 使用 YooAsset `OfflinePlayMode` 本地离线包，尚未实现远程下载、差分更新和资源校验；自动 smoke 显式调用关闭后再退出，窗口关闭/Alt+F4 触发异步清理的路径尚未单独验证；其它平台和真实玩法仍待验证。当前 Package Manager 锁定的 SBP 为 2.1.4，而 YooAsset 2.3.16 声明依赖 1.21.25；收集器继续关闭 Shader 自动收集，未来启用 Shader bundle 前需要重新验证兼容性。

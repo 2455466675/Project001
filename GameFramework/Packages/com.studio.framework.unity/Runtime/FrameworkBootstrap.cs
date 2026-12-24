@@ -38,9 +38,15 @@ namespace GameFramework.Framework.Runtime
             {
                 services.AddInstance<IFrameworkLogger>(host.Logger);
                 services.AddInstance<IFrameworkStorage>(host.Storage);
-                services.AddInstance<IFrameworkContentService>(host.content, typeof(IFrameworkLogger));                
+                if (host.content != null)
+                {
+                    services.AddInstance<IFrameworkContentService>(host.content, typeof(IFrameworkLogger));
+                }
                 services.AddInstance<IAssetService>(host.Assets, ResourceDependencies());
-                services.AddInstance<IFrameworkCodeLoader>(host.codeLoader, LoaderDependencies());                
+                if (host.codeLoader != null)
+                {
+                    services.AddInstance<IFrameworkCodeLoader>(host.codeLoader, LoaderDependencies());
+                }
             }
 
             private Type[] ResourceDependencies()
@@ -101,7 +107,8 @@ namespace GameFramework.Framework.Runtime
         public IFrameworkCodeLoader CodeLoader => codeLoader;
 
         /// <summary>
-        /// 创建应用宿主。setup 提供资源来源、平台、日志、可选的内容和代码加载服务、AOT 项目入口及应用级模块；
+        /// 创建应用宿主。setup 提供平台、日志、存储、资源服务、可选的内容和代码加载服务以及项目模块；
+        /// 未提供的日志、存储和资源服务使用本地默认实现，未配置的内容与代码加载阶段直接跳过。
         /// 宿主构造完成后由调用方依次启动应用服务、项目服务、内容阶段和游戏流程。
         /// 内容、代码加载和日志实现必须同时实现 IFrameworkService。
         /// </summary>
@@ -114,12 +121,14 @@ namespace GameFramework.Framework.Runtime
 
             setup ??= new FrameworkBootstrapSetup();
 
-            IPlatformService platform = setup.Platform;
-            IFrameworkStorage storage = ResolveOptionalLifecycle(setup.Storage, "Storage");
-            IFrameworkLogger logger = ResolveOptionalLifecycle(setup.Logger, "Logger");
+            IPlatformService platform = setup.Platform ?? new LocalPlatform();
+            IFrameworkStorage storage = ResolveOptionalLifecycle(setup.Storage, "Storage") ??
+                new LocalFileStorage(Path.Combine(platform.DataDirectory, options.dataFolder));
+            IFrameworkLogger logger = ResolveOptionalLifecycle(setup.Logger, "Logger") ?? new UnityFrameworkLogger();
             IFrameworkContentService content = ResolveOptionalLifecycle(setup.Content, "Content service");
             IFrameworkCodeLoader codeLoader = ResolveOptionalLifecycle(setup.CodeLoader, "Code loader");
-            IAssetService asset = ResolveOptionalLifecycle(setup.AssetService, "Asset service");
+            IAssetService asset = ResolveOptionalLifecycle(setup.AssetService, "Asset service") ??
+                new AssetService(new LocalAssetProvider());
 
             Options = options;
             Platform = platform;
@@ -271,8 +280,14 @@ namespace GameFramework.Framework.Runtime
             builder.Require<IFrameworkLogger>();
             builder.Require<IFrameworkStorage>();
             builder.Require<IAssetService>();
-            builder.Require<IFrameworkContentService>();
-            builder.Require<IFrameworkCodeLoader>();
+            if (content != null)
+            {
+                builder.Require<IFrameworkContentService>();
+            }
+            if (codeLoader != null)
+            {
+                builder.Require<IFrameworkCodeLoader>();
+            }
             builder.AddModule(new ApplicationModule(this));
  
             FrameworkScope scope = new FrameworkScope("Application", builder.Build());
@@ -323,4 +338,3 @@ namespace GameFramework.Framework.Runtime
         }
     }
 }
-
